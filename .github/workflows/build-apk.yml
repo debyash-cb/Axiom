@@ -69,17 +69,28 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Set up Android SDK, NDK, and CMake
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android build-tools, NDK, and CMake
+      - name: Install Android SDK 35, NDK 27, and CMake
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager \
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -name sdkmanager -type f | sort -V | tail -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "ndk;27.0.12077973" \
             "cmake;3.22.1"
+
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.0.12077973" >> "$GITHUB_ENV"
 
       - name: Clone pinned llama.cpp source for native JNI engine
         if: steps.track.outputs.enable_llama == 'true'
@@ -97,8 +108,6 @@ jobs:
           gradle-version: "8.9"
 
       - name: Assemble APK
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
         run: |
           BUILD_TYPE="${{ steps.track.outputs.build_type }}"
           if [ "$BUILD_TYPE" = "release" ]; then

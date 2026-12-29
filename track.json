@@ -1,0 +1,8 @@
+{
+  "app_name": "Axiom",
+  "version_name": "1.0.0",
+  "version_code": 1,
+  "build_channel": "debug",
+  "llama_cpp_tag": "b5320",
+  "notes": "Edit this file and push to trigger an automatic APK build via GitHub Actions."
+}

@@ -1,0 +1,546 @@
+package com.yashraj.axiom.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.LibraryBooks
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.yashraj.axiom.BuildConfig
+import com.yashraj.axiom.data.AppThemeMode
+import com.yashraj.axiom.data.ModelFileEntry
+import com.yashraj.axiom.ui.theme.AxiomAmber
+import com.yashraj.axiom.ui.theme.AxiomCyan
+import com.yashraj.axiom.ui.theme.AxiomEmerald
+import com.yashraj.axiom.ui.theme.AxiomIndigo
+import com.yashraj.axiom.ui.theme.AxiomViolet
+import com.yashraj.axiom.ui.viewmodel.AxiomUiState
+import kotlin.math.roundToInt
+
+@Composable
+fun SettingsScreen(
+    state: AxiomUiState,
+    onAddZip: (Uri) -> Unit,
+    onRemoveZip: (String) -> Unit,
+    onSelectModelFolder: (Uri) -> Unit,
+    onRescanModels: () -> Unit,
+    onSelectModel: (ModelFileEntry) -> Unit,
+    onUnloadModel: () -> Unit,
+    onAddRagFile: (Uri) -> Unit,
+    onAddRagFolder: (Uri) -> Unit,
+    onRemoveRagSource: (String) -> Unit,
+    onReindexRag: () -> Unit,
+    onUpdateParams: (Int?, Int?, Float?, Int?, Int?) -> Unit,
+    onSetTheme: (AppThemeMode) -> Unit,
+    onToggleStarters: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+
+    val zipPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onAddZip(uri) }
+
+    val modelFolderPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri -> if (uri != null) onSelectModelFolder(uri) }
+
+    val ragFilePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onAddRagFile(uri) }
+
+    val ragFolderPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri -> if (uri != null) onAddRagFolder(uri) }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Text(
+                text = "Settings",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "100% offline · Zero-copy local models · Custom ZIPs & RAG",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        // 1. Storage Permission Banner (Android 11+ All-Files Access for zero-copy mmap)
+        if (!state.hasAllFilesAccess) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = AxiomAmber.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, AxiomAmber.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Warning,
+                                contentDescription = null,
+                                tint = AxiomAmber
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = "Grant Storage Access for Zero-Copy Models",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Allow All-Files Access so Axiom can memory-map GGUF models directly from your storage folder without copying gigabytes.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Button(
+                            onClick = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                    val intent = Intent(
+                                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                        Uri.parse("package:${context.packageName}")
+                                    )
+                                    context.startActivity(intent)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = AxiomAmber, contentColor = Color(0xFF0A0D14))
+                        ) {
+                            Icon(Icons.Rounded.Storage, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Grant Storage Permission")
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. On-Device AI Model Folder (Zero-Copy)
+        item {
+            SettingsSectionCard(
+                title = "On-Device AI Model (Zero-Copy)",
+                subtitle = "Reads .gguf models directly from device storage via mmap — never copies files.",
+                icon = Icons.Rounded.Memory,
+                accent = AxiomCyan
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = { modelFolderPicker.launch(null) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Choose Model Folder")
+                    }
+                    if (state.settings.modelFolderPath != null) {
+                        IconButton(onClick = onRescanModels) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = "Rescan folder")
+                        }
+                    }
+                }
+
+                state.settings.modelFolderPath?.let { path ->
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = path,
+                        style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                        color = AxiomCyan,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (state.isModelLoading) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = state.modelStatusMessage ?: "Loading model...",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                } else if (state.modelStatusMessage != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = state.modelStatusMessage,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (state.loadedModelName != null) AxiomEmerald else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (state.discoveredModels.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        state.discoveredModels.forEach { entry ->
+                            val isLoaded = state.loadedModelName == entry.name
+                            Surface(
+                                onClick = { if (!state.isModelLoading) onSelectModel(entry) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (isLoaded) AxiomEmerald.copy(alpha = 0.14f)
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isLoaded) AxiomEmerald else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = entry.name,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${entry.sizeFormatted} · Direct Storage",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    if (isLoaded) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.CheckCircle,
+                                            contentDescription = "Loaded",
+                                            tint = AxiomEmerald
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (state.loadedModelName != null) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(onClick = onUnloadModel, modifier = Modifier.fillMaxWidth()) {
+                            Text("Unload Active Model")
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+                Text("CPU Threads: ${state.settings.nThreads}", style = MaterialTheme.typography.labelLarge)
+                Slider(
+                    value = state.settings.nThreads.toFloat(),
+                    onValueChange = { onUpdateParams(it.roundToInt(), null, null, null, null) },
+                    valueRange = 1f..8f,
+                    steps = 6
+                )
+
+                Text("Context Window: ${state.settings.nCtx} tokens", style = MaterialTheme.typography.labelLarge)
+                Slider(
+                    value = state.settings.nCtx.toFloat(),
+                    onValueChange = { onUpdateParams(null, (it / 512f).roundToInt() * 512, null, null, null) },
+                    valueRange = 1024f..4096f,
+                    steps = 5
+                )
+
+                Text(
+                    "Temperature: ${String.format("%.2f", state.settings.temperature)}",
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Slider(
+                    value = state.settings.temperature,
+                    onValueChange = { onUpdateParams(null, null, it, null, null) },
+                    valueRange = 0.1f..1.1f
+                )
+            }
+        }
+
+        // 3. Study Content ZIPs
+        item {
+            SettingsSectionCard(
+                title = "Study Content ZIPs",
+                subtitle = "Attach chapter HTML ZIPs (supports manifest.json or Subject/Chapter/index.html).",
+                icon = Icons.Rounded.FolderZip,
+                accent = AxiomViolet
+            ) {
+                FilledTonalButton(
+                    onClick = { zipPicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Add Study ZIP")
+                }
+
+                if (state.settings.zipSources.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        state.settings.zipSources.forEach { src ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = src.displayName,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        src.resolvedPath?.let { p ->
+                                            Text(
+                                                text = p,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    IconButton(onClick = { onRemoveZip(src.id) }) {
+                                        Icon(Icons.Rounded.Delete, contentDescription = "Remove ZIP")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Show built-in starter chapters", style = MaterialTheme.typography.bodyMedium)
+                    Switch(
+                        checked = state.settings.showStarterChapters,
+                        onCheckedChange = onToggleStarters
+                    )
+                }
+            }
+        }
+
+        // 4. Offline RAG Knowledge Base
+        item {
+            SettingsSectionCard(
+                title = "RAG Knowledge Base",
+                subtitle = "Attach .txt, .md, .json, .csv, or .html notes & Q-banks for grounded AI answers.",
+                icon = Icons.Rounded.LibraryBooks,
+                accent = AxiomEmerald
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = { ragFilePicker.launch(arrayOf("*/*")) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Add File")
+                    }
+                    FilledTonalButton(
+                        onClick = { ragFolderPicker.launch(null) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Add Folder")
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (state.isIndexingRag) "Indexing RAG..." else "${state.ragChunkCount} chunks indexed",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = AxiomEmerald
+                    )
+                    OutlinedButton(onClick = onReindexRag, enabled = !state.isIndexingRag) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Re-index")
+                    }
+                }
+
+                if (state.settings.ragSources.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        state.settings.ragSources.forEach { src ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = src.displayName,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    IconButton(onClick = { onRemoveRagSource(src.id) }) {
+                                        Icon(Icons.Rounded.Delete, contentDescription = "Remove RAG source")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Text("Top-K RAG Passages: ${state.settings.ragTopK}", style = MaterialTheme.typography.labelLarge)
+                Slider(
+                    value = state.settings.ragTopK.toFloat(),
+                    onValueChange = { onUpdateParams(null, null, null, null, it.roundToInt()) },
+                    valueRange = 1f..8f,
+                    steps = 6
+                )
+            }
+        }
+
+        // 5. Appearance & Version
+        item {
+            SettingsSectionCard(
+                title = "Appearance & Build",
+                subtitle = "Axiom v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                icon = Icons.Rounded.Storage,
+                accent = AxiomIndigo
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AppThemeMode.entries.forEach { mode ->
+                        val selected = state.settings.themeMode == mode
+                        Surface(
+                            onClick = { onSetTheme(mode) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) AxiomIndigo else MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = mode.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSectionCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accent: Color,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(14.dp))
+            content()
+        }
+    }
+}

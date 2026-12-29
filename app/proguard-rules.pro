@@ -1,0 +1,2 @@
+-keep class com.yashraj.axiom.ai.LlamaEngine { *; }
+-keep class com.yashraj.axiom.ai.TokenCallback { *; }

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rotational Motion & Rigid Body Dynamics</title>
+<style>
+  :root {
+    --bg: #0A0D14;
+    --surface: #121722;
+    --surface-2: #1A2130;
+    --border: #263044;
+    --text: #E5E7EB;
+    --muted: #94A3B8;
+    --accent: #38BDF8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 18px 96px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+  }
+  .hero {
+    background: linear-gradient(135deg, rgba(99,102,241,0.16), rgba(18,23,34,0.95));
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .badge {
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--accent);
+  }
+  h1 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.02em; }
+  p.sub { margin: 0; color: var(--muted); font-size: 14px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 { margin: 0 0 8px; font-size: 16px; color: var(--accent); }
+  .formula {
+    background: var(--surface-2);
+    border-left: 3px solid var(--accent);
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 13px;
+    margin: 10px 0;
+    overflow-x: auto;
+  }
+  .trap {
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 13.5px;
+    margin-top: 10px;
+  }
+  .hidden-in-focus { transition: opacity 0.25s ease; }
+  body.mode-smart_focus .deep-only { display: none; }
+  .pill-btn {
+    display: inline-block; margin-top: 10px; padding: 8px 14px; border-radius: 12px;
+    background: var(--accent); color: #090D16; font-weight: 700; font-size: 13px; border: none;
+  }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <div class="badge-row">
+      <span class="badge">Physics</span>
+      <span class="badge" id="modeBadge">Mode: All Over</span>
+    </div>
+    <h1>Rotational Motion & Rigid Body Dynamics</h1>
+    <p class="sub">Starter chapter — tap the floating AI orb anytime to test on-device Q&A + RAG.</p>
+  </div>
+
+  
+  <div class="card">
+    <h2>1. Instantaneous Axis of Rotation (IAOR)</h2>
+    <div class="formula">v_P = ω × r_(P/IAOR)   |   K = 1/2 · I_IAOR · ω^2</div>
+    <p class="deep-only">For pure rolling on a stationary surface, the contact point has zero instantaneous velocity (v = ωR), making it the IAOR.</p>
+    <div class="trap"><strong>JEE Trap:</strong> Angular momentum about a fixed point is conserved only when net external torque about THAT point is zero — even if net external force is non-zero (e.g., hinge force during collision).</div>
+  </div>
+  <div class="card">
+    <h2>2. Rolling on an Incline</h2>
+    <div class="formula">a = (g · sin θ) / (1 + k^2 / R^2)   |   μ_min = (tan θ) / (1 + R^2 / k^2)</div>
+    <p>Solid sphere (k²/R² = 2/5) always wins the race down an incline over a disc (1/2) and a ring (1).</p>
+  </div>
+
+
+  <script>
+    (function() {
+      const params = new URLSearchParams(window.location.search);
+      const mode = params.get("mode") || "all_over";
+      const labels = {
+        all_over: "Mode: All Over",
+        revise_completely: "Mode: Revise Completely",
+        smart_focus: "Mode: Smart Focus (High-Yield)"
+      };
+      document.body.classList.add("mode-" + mode);
+      const badge = document.getElementById("modeBadge");
+      if (badge) badge.textContent = labels[mode] || ("Mode: " + mode);
+    })();
+  </script>
+</body>
+</html>

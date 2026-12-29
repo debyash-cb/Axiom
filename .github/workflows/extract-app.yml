@@ -1,0 +1,101 @@
+name: Extract App from ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_path:
+        description: "Path to the app ZIP file in the repository"
+        required: true
+        default: "axiom-jee-app.zip"
+        type: string
+      clean_existing:
+        description: "Remove existing app/ directory before extracting"
+        required: false
+        default: false
+        type: boolean
+      delete_zip_after_extract:
+        description: "Delete the ZIP file after successful extraction"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    name: Extract Kotlin App Archive
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify ZIP file exists
+        run: |
+          ZIP_FILE="${{ inputs.zip_path }}"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "::error::ZIP file not found at '$ZIP_FILE'. Upload it to the repo root first."
+            exit 1
+          fi
+          echo "Found ZIP archive: $ZIP_FILE ($(du -h "$ZIP_FILE" | cut -f1))"
+
+      - name: Optionally clean existing app directory
+        if: ${{ inputs.clean_existing }}
+        run: |
+          rm -rf app gradle settings.gradle.kts build.gradle.kts gradle.properties
+
+      - name: Extract ZIP cleanly into repository root
+        run: |
+          set -euo pipefail
+          ZIP_FILE="${{ inputs.zip_path }}"
+          TMP_DIR="$(mktemp -d)"
+
+          unzip -qo "$ZIP_FILE" -d "$TMP_DIR"
+
+          # If the archive wraps everything in a single top-level directory, unwrap it
+          TOP_ENTRIES=$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 ! -name "__MACOSX" | wc -l)
+          if [ "$TOP_ENTRIES" -eq 1 ]; then
+            SINGLE_ITEM=$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 ! -name "__MACOSX")
+            if [ -d "$SINGLE_ITEM" ]; then
+              SRC_DIR="$SINGLE_ITEM"
+            else
+              SRC_DIR="$TMP_DIR"
+            fi
+          else
+            SRC_DIR="$TMP_DIR"
+          fi
+
+          # Copy extracted files into repo root without clobbering .git or .github
+          rsync -av \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='__MACOSX' \
+            "$SRC_DIR/" "./"
+
+          rm -rf "$TMP_DIR"
+
+          if [ -f "gradlew" ]; then
+            chmod +x gradlew
+          fi
+
+      - name: Optionally remove ZIP archive
+        if: ${{ inputs.delete_zip_after_extract }}
+        run: |
+          rm -f "${{ inputs.zip_path }}"
+
+      - name: Commit and push extracted app files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes detected after extraction."
+            exit 0
+          fi
+
+          git commit -m "chore: extract Axiom app files from ${{ inputs.zip_path }}"
+          git push
